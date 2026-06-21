@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevWeb Lab — Aprenda Desenvolvimento Web (página única)</title>
+<meta name="description" content="Site educativo, em arquivo único, sobre HTML, CSS, JavaScript, GitHub e GitHub Pages, com recursos multimídia e elementos de interface.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   DevWeb Lab — folha de estilos compartilhada
+   Tema: "editor de código" (inspirado em VS Code + GitHub)
+   ========================================================= */
+
+:root{
+  --bg:        #0d1117;
+  --bg-panel:  #11161d;
+  --bg-elev:   #161b22;
+  --line:      #21262d;
+  --text:      #c9d1d9;
+  --text-dim:  #8b949e;
+  --accent:    #58a6ff; /* azul vscode */
+  --accent2:   #3fb950; /* verde terminal */
+  --accent3:   #f78166; /* laranja warn */
+  --accent4:   #d29922; /* amarelo string */
+  --accent5:   #bc8cff; /* roxo keyword */
+  --radius: 6px;
+  --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, monospace;
+  --sans: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+*{ box-sizing: border-box; }
+html{ scroll-behavior: smooth; }
+
+body{
+  margin:0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a{ color: var(--accent); text-decoration: none; }
+a:hover{ text-decoration: underline; }
+
+:focus-visible{
+  outline: 2px solid var(--accent2);
+  outline-offset: 2px;
+}
+
+code, .mono{ font-family: var(--mono); }
+
+img, video{ max-width:100%; display:block; }
+
+/* ---------- Barra de título (estilo janela de SO) ---------- */
+.titlebar{
+  display:flex; align-items:center; gap:8px;
+  padding:8px 14px;
+  background:#0a0e13;
+  border-bottom:1px solid var(--line);
+  font-family: var(--mono);
+  font-size:.78rem;
+  color: var(--text-dim);
+}
+.dot{ width:11px;height:11px;border-radius:50%; }
+.dot.r{ background:#ff5f56; }
+.dot.y{ background:#ffbd2e; }
+.dot.g{ background:#27c93f; }
+.titlebar .path{ margin-left:10px; opacity:.8; }
+
+/* ---------- Cabeçalho / navegação tipo abas do editor ---------- */
+header.editor-tabs{
+  display:flex;
+  overflow-x:auto;
+  background: var(--bg-panel);
+  border-bottom:1px solid var(--line);
+  position: sticky;
+  top:0;
+  z-index: 50;
+}
+header.editor-tabs .brand{
+  display:flex; align-items:center; gap:8px;
+  padding:0 16px;
+  font-family: var(--mono);
+  font-weight:700;
+  color: var(--accent2);
+  border-right:1px solid var(--line);
+  white-space:nowrap;
+}
+nav.tabs{
+  display:flex;
+  flex:1;
+  overflow-x:auto;
+}
+nav.tabs a{
+  font-family: var(--mono);
+  font-size:.85rem;
+  color: var(--text-dim);
+  padding: 12px 18px;
+  border-right:1px solid var(--line);
+  white-space:nowrap;
+  position:relative;
+}
+nav.tabs a:hover{ color: var(--text); text-decoration:none; background:rgba(255,255,255,.03); }
+nav.tabs a.active{
+  color: var(--text);
+  background: var(--bg);
+}
+nav.tabs a.active::after{
+  content:"";
+  position:absolute; left:0; right:0; bottom:0; height:2px;
+  background: var(--accent);
+}
+nav.tabs a .dirty{ color: var(--accent3); margin-left:6px; }
+
+/* ---------- Layout geral ---------- */
+main{ display:block; }
+.wrap{ max-width: 1080px; margin:0 auto; padding: 0 24px; }
+section{ padding: 64px 0; border-bottom:1px solid var(--line); }
+section:last-of-type{ border-bottom:none; }
+
+.eyebrow{
+  font-family: var(--mono);
+  font-size:.78rem;
+  color: var(--accent2);
+  letter-spacing:.04em;
+  margin:0 0 10px;
+}
+.eyebrow::before{ content:"// "; color: var(--text-dim); }
+
+h1,h2,h3{ font-family: var(--sans); font-weight:800; letter-spacing:-.01em; color:#f0f3f6; }
+h1{ font-size: clamp(2rem, 5vw, 3.2rem); line-height:1.08; }
+h2{ font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 22px; }
+h3{ font-size: 1.15rem; }
+p.lead{ font-size:1.15rem; color: var(--text-dim); max-width:640px; }
+
+.grid{ display:grid; gap: 20px; }
+.grid.cols-2{ grid-template-columns: repeat(2,1fr); }
+.grid.cols-3{ grid-template-columns: repeat(3,1fr); }
+@media (max-width: 760px){
+  .grid.cols-2, .grid.cols-3{ grid-template-columns: 1fr; }
+}
+
+/* ---------- "Janela de código" reutilizável ---------- */
+.code-window{
+  background: var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius: var(--radius);
+  overflow:hidden;
+  box-shadow: 0 18px 40px -20px rgba(0,0,0,.6);
+}
+.code-window .cw-bar{
+  display:flex; align-items:center; gap:8px;
+  padding:9px 12px;
+  background:#0a0e13;
+  border-bottom:1px solid var(--line);
+}
+.code-window .cw-title{
+  margin-left:8px; font-family: var(--mono); font-size:.75rem; color: var(--text-dim);
+}
+.code-window pre{
+  margin:0; padding:18px 20px;
+  font-family: var(--mono); font-size:.86rem; line-height:1.65;
+  overflow-x:auto;
+  counter-reset: line;
+}
+.code-window pre .ln{
+  display:block;
+}
+.code-window pre .ln::before{
+  counter-increment: line;
+  content: counter(line);
+  display:inline-block;
+  width: 1.6em;
+  margin-right: 1.2em;
+  color:#3a4250;
+  text-align:right;
+  user-select:none;
+}
+.tk-tag{ color: var(--accent5); }
+.tk-attr{ color: var(--accent4); }
+.tk-str{ color: var(--accent2); }
+.tk-kw{ color: var(--accent5); }
+.tk-fn{ color: var(--accent); }
+.tk-com{ color: var(--text-dim); font-style:italic; }
+.tk-punc{ color: var(--text-dim); }
+
+/* ---------- Cards ---------- */
+.card{
+  background: var(--bg-panel);
+  border:1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+.card h3{ margin-top:0; color: var(--accent); }
+.card .ext{
+  font-family: var(--mono);
+  font-size:.72rem;
+  color: var(--text-dim);
+  border:1px solid var(--line);
+  padding:2px 8px;
+  border-radius: 999px;
+  display:inline-block;
+  margin-bottom:10px;
+}
+
+/* ---------- Botões ---------- */
+.btn{
+  font-family: var(--mono);
+  font-size:.85rem;
+  display:inline-flex; align-items:center; gap:8px;
+  padding:10px 16px;
+  background: var(--accent2);
+  color:#04150a;
+  border:none;
+  border-radius: var(--radius);
+  cursor:pointer;
+  font-weight:700;
+}
+.btn:hover{ filter:brightness(1.08); }
+.btn.ghost{
+  background: transparent;
+  color: var(--text);
+  border:1px solid var(--line);
+}
+.btn.accent{ background: var(--accent); color:#04101f; }
+.btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+/* ---------- Terminal hero ---------- */
+.terminal{
+  background:#000; border-radius: var(--radius); border:1px solid var(--line);
+  font-family: var(--mono); font-size:.9rem; padding:18px 20px;
+  color: var(--accent2);
+  min-height: 150px;
+}
+.terminal .caret{
+  display:inline-block; width:8px; height:1.1em;
+  background: var(--accent2); margin-left:3px;
+  animation: blink 1s steps(1) infinite;
+  vertical-align: -2px;
+}
+@keyframes blink{ 50%{ opacity:0; } }
+
+/* ---------- Abas (tabs) de conteúdo ---------- */
+.tabset .tabset-nav{ display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; flex-wrap:wrap;}
+.tabset .tabset-nav button{
+  font-family: var(--mono); font-size:.82rem;
+  background:none; border:none; color: var(--text-dim);
+  padding:9px 14px; cursor:pointer; border-bottom:2px solid transparent;
+}
+.tabset .tabset-nav button.active{ color: var(--text); border-color: var(--accent); }
+.tabset .tabset-panel{ display:none; }
+.tabset .tabset-panel.active{ display:block; animation: fade .25s ease; }
+@keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+/* ---------- Acordeão ---------- */
+.accordion-item{ border:1px solid var(--line); border-radius: var(--radius); margin-bottom:10px; overflow:hidden; background: var(--bg-panel); }
+.accordion-item button.acc-head{
+  width:100%; text-align:left; background:none; border:none; color:var(--text);
+  padding:14px 16px; font-weight:700; cursor:pointer; display:flex; justify-content:space-between; align-items:center;
+  font-family: var(--sans);
+}
+.accordion-item .acc-head .chev{ transition: transform .2s; color: var(--text-dim); }
+.accordion-item.open .acc-head .chev{ transform: rotate(90deg); }
+.accordion-item .acc-body{ max-height:0; overflow:hidden; transition: max-height .25s ease; padding:0 16px; color: var(--text-dim); }
+.accordion-item.open .acc-body{ padding-bottom:16px; }
+
+/* ---------- Modal ---------- */
+.modal-backdrop{
+  position:fixed; inset:0; background:rgba(2,5,9,.7);
+  display:none; align-items:center; justify-content:center; z-index:200; padding:20px;
+}
+.modal-backdrop.show{ display:flex; }
+.modal{
+  background: var(--bg-elev); border:1px solid var(--line); border-radius: var(--radius);
+  max-width:480px; width:100%; padding:0; box-shadow:0 30px 60px -20px rgba(0,0,0,.7);
+}
+.modal .cw-bar{ display:flex; gap:8px; padding:9px 12px; background:#0a0e13; border-bottom:1px solid var(--line); border-radius:6px 6px 0 0;}
+.modal .modal-body{ padding:22px; }
+.modal .modal-body h3{ margin-top:0; }
+
+/* ---------- Slider / range ---------- */
+.range-row{ display:flex; align-items:center; gap:14px; font-family: var(--mono); font-size:.85rem; }
+input[type=range]{ flex:1; accent-color: var(--accent2); }
+
+/* ---------- Toggle switch ---------- */
+.switch{ position:relative; display:inline-block; width:44px; height:24px; }
+.switch input{ opacity:0; width:0; height:0; }
+.switch .slider-track{
+  position:absolute; inset:0; background:#30363d; border-radius:999px; transition:.2s; cursor:pointer;
+}
+.switch .slider-track::before{
+  content:""; position:absolute; height:18px; width:18px; left:3px; top:3px;
+  background:#fff; border-radius:50%; transition:.2s;
+}
+.switch input:checked + .slider-track{ background: var(--accent2); }
+.switch input:checked + .slider-track::before{ transform: translateX(20px); }
+
+/* ---------- Toast ---------- */
+#toast{
+  position: fixed; bottom: 22px; right:22px; z-index:300;
+  background: var(--bg-elev); border:1px solid var(--accent2); color: var(--text);
+  padding:12px 18px; border-radius: var(--radius); font-family: var(--mono); font-size:.85rem;
+  transform: translateY(20px); opacity:0; pointer-events:none; transition:.25s;
+}
+#toast.show{ transform:none; opacity:1; }
+
+/* ---------- Formulário ---------- */
+form.contact{ display:grid; gap:14px; max-width:480px; }
+form.contact label{ font-family: var(--mono); font-size:.78rem; color: var(--text-dim); display:block; margin-bottom:6px; }
+form.contact input, form.contact textarea, form.contact select{
+  width:100%; background: var(--bg); border:1px solid var(--line); border-radius: var(--radius);
+  padding:10px 12px; color: var(--text); font-family: var(--sans);
+}
+form.contact input:focus, form.contact textarea:focus{ border-color: var(--accent); }
+.field-error{ color: var(--accent3); font-size:.78rem; font-family: var(--mono); min-height:1em; }
+
+/* ---------- Galeria ---------- */
+.gallery{ display:grid; grid-template-columns: repeat(3,1fr); gap:14px; }
+@media (max-width:700px){ .gallery{ grid-template-columns: repeat(2,1fr);} }
+.gallery figure{ margin:0; border:1px solid var(--line); border-radius: var(--radius); overflow:hidden; background: var(--bg-panel); cursor:zoom-in;}
+.gallery figcaption{ font-family: var(--mono); font-size:.72rem; padding:8px 10px; color: var(--text-dim);}
+
+/* ---------- Progress / commit graph ---------- */
+.commit-graph{ display:grid; grid-template-columns: repeat(26, 1fr); gap:3px; }
+.commit-graph i{ aspect-ratio:1; border-radius:2px; background: #142a18; display:block; }
+.commit-graph i.l1{ background:#0e4429; }
+.commit-graph i.l2{ background:#006d32; }
+.commit-graph i.l3{ background:#26a641; }
+.commit-graph i.l4{ background:#39d353; }
+
+/* ---------- Rodapé ---------- */
+footer{
+  background: var(--bg-panel);
+  border-top:1px solid var(--line);
+  padding: 30px 0 50px;
+  font-family: var(--mono);
+  font-size:.8rem;
+  color: var(--text-dim);
+}
+footer .wrap{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+
+/* ---------- Player de áudio custom ---------- */
+.audio-player{
+  display:flex; align-items:center; gap:14px;
+  background: var(--bg-panel); border:1px solid var(--line); border-radius: var(--radius);
+  padding:14px 16px;
+}
+.audio-player .play-btn{
+  width:38px; height:38px; border-radius:50%; border:none; background: var(--accent2);
+  color:#04150a; cursor:pointer; font-size:1rem; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.bars{ display:flex; align-items:center; gap:3px; height:24px; flex:1; }
+.bars i{ width:3px; background: var(--text-dim); border-radius:2px; height:6px; transition: height .12s; }
+
+/* ---------- Skip link ---------- */
+.skip-link{
+  position:absolute; left:-999px; top:0; background:var(--accent2); color:#000; padding:8px 14px; z-index:1000;
+}
+.skip-link:focus{ left:8px; top:8px; }
+
+/* ---------- Utilitários ---------- */
+.text-dim{ color: var(--text-dim); }
+.mt-0{ margin-top:0; }
+.center{ text-align:center; }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+}
+
+
+/* ---- ajustes específicos da versão em arquivo único ---- */
+.page-block { display:block; }
+hr.page-sep { border:none; margin:0; }
+.page-block .titlebar { display:none; } /* evita repetir barra de título por bloco, se existir */
+</style>
+</head>
+<body>
+<a href="#conteudo" class="skip-link">Saltar para o conteúdo</a>
+
+<div class="titlebar">
+  <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+  <span class="path">devweb-lab — index.html (arquivo único) — Visual Studio Code</span>
+</div>
+
+<header class="editor-tabs">
+  <div class="brand">&lt;/&gt; DevWeb Lab</div>
+  <nav class="tabs">
+    <a href="#home">index.html</a>
+    <a href="#html">html.html</a>
+    <a href="#css">css.html</a>
+    <a href="#javascript">javascript.js</a>
+    <a href="#github">github.md</a>
+    <a href="#recursos">recursos.html</a>
+    <a href="#sobre">sobre.html</a>
+  </nav>
+</header>
+
+<main id="conteudo">
+<div id="home" class="page-block">
+
+
+  <section style="padding-top:64px;">
+    <div class="wrap grid cols-2" style="align-items:center;">
+      <div>
+        <p class="eyebrow">projeto pessoal de estudo</p>
+        <h1>Construindo a Web,<br>uma tag por vez.</h1>
+        <p class="lead">Um site feito <strong>com</strong> HTML, CSS e JavaScript <strong>sobre</strong> HTML, CSS e JavaScript — hospedado no GitHub Pages e desenvolvido com apoio de IA dentro do VS Code.</p>
+        <div style="display:flex; gap:12px; margin-top:26px; flex-wrap:wrap;">
+          <a class="btn" href="#html">$ começar a estudar</a>
+          <a class="btn ghost" href="#github">ver no GitHub →</a>
+        </div>
+      </div>
+      <div class="terminal" id="heroTerminal" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">trilha de conteúdo</p>
+      <h2>Três tecnologias, uma página por tecnologia</h2>
+      <div class="grid cols-3">
+        <a class="card" href="#html" style="display:block; color:inherit; text-decoration:none;">
+          <span class="ext">.html</span>
+          <h3>HTML</h3>
+          <p class="text-dim">A estrutura. Tags, semântica, formulários, mídia e acessibilidade.</p>
+        </a>
+        <a class="card" href="#css" style="display:block; color:inherit; text-decoration:none;">
+          <span class="ext">.css</span>
+          <h3>CSS</h3>
+          <p class="text-dim">A aparência. Seletores, layout com Grid/Flexbox, animações e responsividade.</p>
+        </a>
+        <a class="card" href="#javascript" style="display:block; color:inherit; text-decoration:none;">
+          <span class="ext">.js</span>
+          <h3>JavaScript</h3>
+          <p class="text-dim">O comportamento. DOM, eventos, APIs do navegador e interatividade.</p>
+        </a>
+      </div>
+      <div class="grid cols-2" style="margin-top:20px;">
+        <a class="card" href="#github" style="display:block; color:inherit; text-decoration:none;">
+          <span class="ext">.md</span>
+          <h3>GitHub &amp; GitHub Pages</h3>
+          <p class="text-dim">Versionamento, repositórios e publicação gratuita do site na Web.</p>
+        </a>
+        <a class="card" href="#recursos" style="display:block; color:inherit; text-decoration:none;">
+          <span class="ext">.mix</span>
+          <h3>Recursos &amp; GUI</h3>
+          <p class="text-dim">Galeria, áudio, vídeo, abas, modais, sliders e formulário — tudo nesta página.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">atividade do repositório</p>
+      <h2>Commits do projeto (ilustrativo)</h2>
+      <p class="lead" style="margin-bottom:18px;">No GitHub real, cada contribuição aparece nesse mapa de calor. Aqui ele é gerado em JavaScript só para ilustrar o conceito.</p>
+      <div class="commit-graph" aria-hidden="true"></div>
+    </div>
+  </section>
+
+
+</div>
+<hr class="page-sep">
+
+<div id="html" class="page-block">
+
+  <section style="padding-top:56px;">
+    <div class="wrap">
+      <p class="eyebrow">a estrutura</p>
+      <h1>HTML — HyperText Markup Language</h1>
+      <p class="lead">HTML descreve o esqueleto de uma página: títulos, parágrafos, imagens, links, formulários e a semântica que dá significado ao conteúdo.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap grid cols-2">
+      <div>
+        <h2>Esqueleto mínimo de um documento</h2>
+        <p class="text-dim">Todo arquivo HTML começa com a declaração do tipo de documento, seguida das seções <code>head</code> e <code>body</code>.</p>
+      </div>
+      <div class="code-window">
+        <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cw-title">pagina.html</span></div>
+        <pre><span class="ln"><span class="tk-punc">&lt;!DOCTYPE</span> <span class="tk-attr">html</span><span class="tk-punc">&gt;</span></span>
+<span class="ln"><span class="tk-punc">&lt;</span><span class="tk-tag">html</span> <span class="tk-attr">lang</span>=<span class="tk-str">"pt-BR"</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">head</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">    <span class="tk-punc">&lt;</span><span class="tk-tag">title</span><span class="tk-punc">&gt;</span>Minha página<span class="tk-punc">&lt;/</span><span class="tk-tag">title</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;/</span><span class="tk-tag">head</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">body</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">    <span class="tk-punc">&lt;</span><span class="tk-tag">h1</span><span class="tk-punc">&gt;</span>Olá, Web!<span class="tk-punc">&lt;/</span><span class="tk-tag">h1</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;/</span><span class="tk-tag">body</span><span class="tk-punc">&gt;</span></span>
+<span class="ln"><span class="tk-punc">&lt;/</span><span class="tk-tag">html</span><span class="tk-punc">&gt;</span></span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Elementos semânticos essenciais</h2>
+      <div class="accordion-group">
+        <div class="accordion-item">
+          <button class="acc-head">&lt;header&gt;, &lt;main&gt;, &lt;footer&gt; <span class="chev">›</span></button>
+          <div class="acc-body"><p>Dividem a página em cabeçalho, conteúdo principal e rodapé, ajudando leitores de tela e motores de busca a entender a página — exatamente como esta própria página usa.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="acc-head">&lt;nav&gt; e &lt;a&gt; <span class="chev">›</span></button>
+          <div class="acc-body"><p><code>nav</code> agrupa links de navegação; <code>a href="..."</code> cria um link. As abas no topo desta página são um <code>nav</code> real.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="acc-head">&lt;img&gt;, &lt;audio&gt; e &lt;video&gt; <span class="chev">›</span></button>
+          <div class="acc-body"><p>Inserem mídia diretamente na página. Veja exemplos funcionando na página <a href="#recursos">Recursos</a>.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="acc-head">&lt;form&gt;, &lt;input&gt; e &lt;button&gt; <span class="chev">›</span></button>
+          <div class="acc-body"><p>Permitem coletar dados do usuário: textos, e-mails, seleções e cliques. Há um formulário completo na página Recursos.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="acc-head">Atributos de acessibilidade (aria-*, alt) <span class="chev">›</span></button>
+          <div class="acc-body"><p>Descrevem o conteúdo para tecnologias assistivas, como leitores de tela, tornando o site usável por mais pessoas.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Experimente: tags mais comuns</h2>
+      <div class="tabset">
+        <div class="tabset-nav">
+          <button class="active" data-tab="tab-texto">Texto</button>
+          <button data-tab="tab-listas">Listas</button>
+          <button data-tab="tab-tabela">Tabela</button>
+          <button data-tab="tab-form">Formulário</button>
+        </div>
+        <div class="tabset-panel active" id="tab-texto">
+          <div class="code-window"><div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <pre><span class="ln"><span class="tk-punc">&lt;</span><span class="tk-tag">h2</span><span class="tk-punc">&gt;</span>Título<span class="tk-punc">&lt;/</span><span class="tk-tag">h2</span><span class="tk-punc">&gt;</span></span>
+<span class="ln"><span class="tk-punc">&lt;</span><span class="tk-tag">p</span><span class="tk-punc">&gt;</span>Um parágrafo com <span class="tk-punc">&lt;</span><span class="tk-tag">strong</span><span class="tk-punc">&gt;</span>destaque<span class="tk-punc">&lt;/</span><span class="tk-tag">strong</span><span class="tk-punc">&gt;</span>.<span class="tk-punc">&lt;/</span><span class="tk-tag">p</span><span class="tk-punc">&gt;</span></span></pre></div>
+        </div>
+        <div class="tabset-panel" id="tab-listas">
+          <div class="code-window"><div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <pre><span class="ln"><span class="tk-punc">&lt;</span><span class="tk-tag">ul</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">li</span><span class="tk-punc">&gt;</span>HTML<span class="tk-punc">&lt;/</span><span class="tk-tag">li</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">li</span><span class="tk-punc">&gt;</span>CSS<span class="tk-punc">&lt;/</span><span class="tk-tag">li</span><span class="tk-punc">&gt;</span></span>
+<span class="ln"><span class="tk-punc">&lt;/</span><span class="tk-tag">ul</span><span class="tk-punc">&gt;</span></span></pre></div>
+        </div>
+        <div class="tabset-panel" id="tab-tabela">
+          <div class="code-window"><div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <pre><span class="ln"><span class="tk-punc">&lt;</span><span class="tk-tag">table</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">tr</span><span class="tk-punc">&gt;&lt;</span><span class="tk-tag">th</span><span class="tk-punc">&gt;</span>Tag<span class="tk-punc">&lt;/</span><span class="tk-tag">th</span><span class="tk-punc">&gt;&lt;/</span><span class="tk-tag">tr</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">tr</span><span class="tk-punc">&gt;&lt;</span><span class="tk-tag">td</span><span class="tk-punc">&gt;</span>&lt;div&gt;<span class="tk-punc">&lt;/</span><span class="tk-tag">td</span><span class="tk-punc">&gt;&lt;/</span><span class="tk-tag">tr</span><span class="tk-punc">&gt;</span></span>
+<span class="ln"><span class="tk-punc">&lt;/</span><span class="tk-tag">table</span><span class="tk-punc">&gt;</span></span></pre></div>
+        </div>
+        <div class="tabset-panel" id="tab-form">
+          <div class="code-window"><div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <pre><span class="ln"><span class="tk-punc">&lt;</span><span class="tk-tag">form</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">input</span> <span class="tk-attr">type</span>=<span class="tk-str">"email"</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">button</span><span class="tk-punc">&gt;</span>Enviar<span class="tk-punc">&lt;/</span><span class="tk-tag">button</span><span class="tk-punc">&gt;</span></span>
+<span class="ln"><span class="tk-punc">&lt;/</span><span class="tk-tag">form</span><span class="tk-punc">&gt;</span></span></pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap center">
+      <p class="eyebrow">próximo passo</p>
+      <h2>Agora dê estilo a essa estrutura</h2>
+      <a class="btn accent" href="#css">ir para CSS →</a>
+    </div>
+  </section>
+
+</div>
+<hr class="page-sep">
+
+<div id="css" class="page-block">
+
+  <section style="padding-top:56px;">
+    <div class="wrap">
+      <p class="eyebrow">a aparência</p>
+      <h1>CSS — Cascading Style Sheets</h1>
+      <p class="lead">CSS controla cores, espaçamento, tipografia, layout e animações. É o que transforma uma estrutura HTML nua em uma interface agradável — como a própria página em que você está.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap grid cols-2">
+      <div class="code-window">
+        <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cw-title">estilo.css</span></div>
+        <pre><span class="ln"><span class="tk-fn">.card</span> <span class="tk-punc">{</span></span>
+<span class="ln">  <span class="tk-attr">background</span>: <span class="tk-str">#161b22</span>;</span>
+<span class="ln">  <span class="tk-attr">border-radius</span>: <span class="tk-str">6px</span>;</span>
+<span class="ln">  <span class="tk-attr">padding</span>: <span class="tk-str">22px</span>;</span>
+<span class="ln"><span class="tk-punc">}</span></span>
+<span class="ln"></span>
+<span class="ln"><span class="tk-fn">.card</span><span class="tk-kw">:hover</span> <span class="tk-punc">{</span></span>
+<span class="ln">  <span class="tk-attr">transform</span>: <span class="tk-str">translateY(-4px)</span>;</span>
+<span class="ln"><span class="tk-punc">}</span></span></pre>
+      </div>
+      <div>
+        <h2 class="mt-0">Anatomia de uma regra</h2>
+        <p class="text-dim"><strong>Seletor</strong> escolhe o elemento, <strong>propriedade</strong> escolhe o que mudar, <strong>valor</strong> define como. Várias regras se combinam — daí o nome "em cascata".</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Experimente o CSS em tempo real</h2>
+      <p class="text-dim" style="margin-bottom:18px;">Arraste os controles: eles alteram propriedades CSS de verdade no cartão abaixo, via JavaScript.</p>
+      <div class="grid cols-2">
+        <div class="card" id="liveDemoCard" style="border-radius:6px;">
+          <h3>Cartão de demonstração</h3>
+          <p class="text-dim">Este elemento está sendo estilizado em tempo real pelos controles ao lado.</p>
+        </div>
+        <div>
+          <div class="range-row" style="margin-bottom:16px;">
+            <label for="r1" style="min-width:140px;">border-radius</label>
+            <input type="range" id="r1" min="0" max="48" value="6" data-output="#out1" data-unit="px" data-target-style="#liveDemoCard::borderRadius">
+            <span id="out1" class="mono">6px</span>
+          </div>
+          <div class="range-row" style="margin-bottom:16px;">
+            <label for="r2" style="min-width:140px;">rotação</label>
+            <input type="range" id="r2" min="-15" max="15" value="0" data-output="#out2" data-unit="deg" data-target-style="#liveDemoCard::transform">
+            <span id="out2" class="mono">0deg</span>
+          </div>
+          <div class="range-row">
+            <label for="r3" style="min-width:140px;">opacidade</label>
+            <input type="range" id="r3" min="20" max="100" value="100" data-output="#out3" data-unit="%" data-target-style="#liveDemoCard::opacity">
+            <span id="out3" class="mono">100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Flexbox vs Grid</h2>
+      <div class="tabset">
+        <div class="tabset-nav">
+          <button class="active" data-tab="tab-flex">display: flex</button>
+          <button data-tab="tab-grid">display: grid</button>
+        </div>
+        <div class="tabset-panel active" id="tab-flex">
+          <p class="text-dim">Organiza itens em uma única linha ou coluna — ótimo para barras de navegação, como as abas no topo desta página.</p>
+          <div class="code-window"><div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <pre><span class="ln"><span class="tk-fn">.tabs</span> <span class="tk-punc">{</span> <span class="tk-attr">display</span>: <span class="tk-str">flex</span>; <span class="tk-attr">gap</span>: <span class="tk-str">8px</span>; <span class="tk-punc">}</span></span></pre></div>
+        </div>
+        <div class="tabset-panel" id="tab-grid">
+          <p class="text-dim">Organiza itens em linhas <em>e</em> colunas ao mesmo tempo — usado nos cartões desta própria página.</p>
+          <div class="code-window"><div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <pre><span class="ln"><span class="tk-fn">.grid</span> <span class="tk-punc">{</span> <span class="tk-attr">display</span>: <span class="tk-str">grid</span>; <span class="tk-attr">grid-template-columns</span>: <span class="tk-str">repeat(3,1fr)</span>; <span class="tk-punc">}</span></span></pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap grid cols-2" style="align-items:center;">
+      <div>
+        <h2 class="mt-0">Design responsivo</h2>
+        <p class="text-dim">Media queries adaptam o layout conforme a largura da tela. Redimensione a janela do navegador para ver os cartões desta página reorganizarem em coluna única.</p>
+      </div>
+      <div class="code-window">
+        <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <pre><span class="ln"><span class="tk-kw">@media</span> <span class="tk-punc">(</span><span class="tk-attr">max-width</span>: <span class="tk-str">760px</span><span class="tk-punc">) {</span></span>
+<span class="ln">  <span class="tk-fn">.grid</span> <span class="tk-punc">{</span> <span class="tk-attr">grid-template-columns</span>: <span class="tk-str">1fr</span>; <span class="tk-punc">}</span></span>
+<span class="ln"><span class="tk-punc">}</span></span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap center">
+      <p class="eyebrow">próximo passo</p>
+      <h2>Agora dê vida à página com interatividade</h2>
+      <a class="btn accent" href="#javascript">ir para JavaScript →</a>
+    </div>
+  </section>
+
+</div>
+<hr class="page-sep">
+
+<div id="javascript" class="page-block">
+
+  <section style="padding-top:56px;">
+    <div class="wrap">
+      <p class="eyebrow">o comportamento</p>
+      <h1>JavaScript — a linguagem do navegador</h1>
+      <p class="lead">JavaScript reage a cliques, valida formulários, manipula o DOM e fala com APIs do navegador (como áudio, vídeo e armazenamento). É o que torna uma página <em>interativa</em>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap grid cols-2">
+      <div class="code-window">
+        <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cw-title">app.js</span></div>
+        <pre><span class="ln"><span class="tk-kw">const</span> btn = <span class="tk-fn">document.querySelector</span>(<span class="tk-str">'#meuBotao'</span>);</span>
+<span class="ln"></span>
+<span class="ln">btn.<span class="tk-fn">addEventListener</span>(<span class="tk-str">'click'</span>, () => {</span>
+<span class="ln">  <span class="tk-fn">alert</span>(<span class="tk-str">'Você clicou!'</span>);</span>
+<span class="ln">});</span></pre>
+      </div>
+      <div>
+        <h2 class="mt-0">Clique de verdade no botão</h2>
+        <p class="text-dim">O botão abaixo é controlado pelo código ao lado (adaptado). Cada clique soma 1 ao contador, guardado em uma variável JavaScript.</p>
+        <button class="btn" id="counterBtn">contador: <span id="counterVal">0</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Manipulando o DOM</h2>
+      <div class="grid cols-2">
+        <div>
+          <p class="text-dim">JavaScript pode criar, alterar e remover elementos da página em tempo real. Clique para adicionar itens a uma lista de tarefas simples.</p>
+          <div style="display:flex; gap:8px; margin:14px 0;">
+            <input type="text" id="taskInput" placeholder="nova tarefa..." style="flex:1; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px; color:var(--text); font-family:var(--sans);">
+            <button class="btn" id="addTaskBtn">adicionar</button>
+          </div>
+          <ul id="taskList" class="mono text-dim" style="list-style:none; padding:0; display:grid; gap:6px;"></ul>
+        </div>
+        <div class="code-window">
+          <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <pre><span class="ln"><span class="tk-kw">const</span> li = <span class="tk-fn">document.createElement</span>(<span class="tk-str">'li'</span>);</span>
+<span class="ln">li.textContent = valor;</span>
+<span class="ln">lista.<span class="tk-fn">appendChild</span>(li);</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>APIs do navegador usadas neste site</h2>
+      <div class="grid cols-3">
+        <div class="card"><h3>Web Audio API</h3><p class="text-dim">Gera os sons sintetizados da página <a href="#recursos">Recursos</a> sem precisar de nenhum arquivo de áudio.</p></div>
+        <div class="card"><h3>DOM Events</h3><p class="text-dim">Cliques, envio de formulário e teclas (como Esc para fechar modais) são capturados com <code>addEventListener</code>.</p></div>
+        <div class="card"><h3>requestAnimationFrame</h3><p class="text-dim">Anima as barras do player de áudio de forma suave e eficiente.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap center">
+      <p class="eyebrow">próximo passo</p>
+      <h2>Onde colocar tudo isso na internet?</h2>
+      <a class="btn accent" href="#github">ir para GitHub →</a>
+    </div>
+  </section>
+
+</div>
+<hr class="page-sep">
+
+<div id="github" class="page-block">
+
+  <section style="padding-top:56px;">
+    <div class="wrap">
+      <p class="eyebrow">versionamento e publicação</p>
+      <h1>GitHub, GitHub Pages e IA no VS Code</h1>
+      <p class="lead">O código deste site vive em um repositório Git e é publicado gratuitamente como página Web através do GitHub Pages. Todo o processo foi feito com apoio de IA integrada ao VS Code.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Fluxo de trabalho, do editor ao ar</h2>
+      <div class="grid cols-3">
+        <div class="card">
+          <span class="ext">1</span>
+          <h3>Criar o repositório</h3>
+          <p class="text-dim">No GitHub, cria-se um repositório (ex.: <code>devweb-lab</code>) que guardará todo o histórico de versões do site.</p>
+        </div>
+        <div class="card">
+          <span class="ext">2</span>
+          <h3>Codar com IA no VS Code</h3>
+          <p class="text-dim">No Visual Studio Code, um assistente de IA ajuda a escrever HTML, CSS e JavaScript, sugerir trechos e revisar o código.</p>
+        </div>
+        <div class="card">
+          <span class="ext">3</span>
+          <h3>Publicar com GitHub Pages</h3>
+          <p class="text-dim">Em Settings → Pages, escolhe-se o branch (ex.: <code>main</code>) e a pasta raiz; o GitHub gera uma URL pública.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap grid cols-2">
+      <div class="code-window">
+        <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cw-title">terminal</span></div>
+        <pre><span class="ln"><span class="tk-com"># dentro do VS Code, no terminal integrado</span></span>
+<span class="ln">git init</span>
+<span class="ln">git add .</span>
+<span class="ln">git commit -m <span class="tk-str">"primeira versão do site"</span></span>
+<span class="ln">git branch -M main</span>
+<span class="ln">git remote add origin https://github.com/usuario/devweb-lab.git</span>
+<span class="ln">git push -u origin main</span></pre>
+      </div>
+      <div>
+        <h2 class="mt-0">Comandos básicos do Git</h2>
+        <p class="text-dim">Esses comandos enviam os arquivos locais (criados no VS Code) para o repositório remoto no GitHub. A cada alteração, repete-se <code>add</code>, <code>commit</code> e <code>push</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Passo a passo para ativar o GitHub Pages</h2>
+      <div class="accordion-group">
+        <div class="accordion-item open">
+          <button class="acc-head">1. Acesse as configurações do repositório <span class="chev">›</span></button>
+          <div class="acc-body" style="max-height:200px;"><p>No repositório, vá em <strong>Settings</strong> (Configurações) no menu superior.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="acc-head">2. Abra a seção "Pages" <span class="chev">›</span></button>
+          <div class="acc-body"><p>No menu lateral esquerdo, clique em <strong>Pages</strong>.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="acc-head">3. Escolha a branch e a pasta <span class="chev">›</span></button>
+          <div class="acc-body"><p>Em "Source", selecione a branch <code>main</code> e a pasta <code>/ (root)</code>, depois clique em <strong>Save</strong>.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="acc-head">4. Aguarde a publicação <span class="chev">›</span></button>
+          <div class="acc-body"><p>Após alguns minutos, o GitHub mostra a URL pública, geralmente no formato <code>https://usuario.github.io/devweb-lab/</code>.</p></div>
+        </div>
+        <div class="accordion-item">
+          <button class="acc-head">5. Atualize sempre que enviar novos commits <span class="chev">›</span></button>
+          <div class="acc-body"><p>Todo <code>git push</code> para a branch publicada atualiza automaticamente o site no ar.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap grid cols-2" style="align-items:center;">
+      <div>
+        <h2 class="mt-0">IA + VS Code: como foi usado aqui</h2>
+        <ul class="text-dim">
+          <li>Geração inicial da estrutura HTML/CSS/JS a partir de uma descrição em linguagem natural.</li>
+          <li>Sugestões de trechos de código (autocompletar) enquanto se digita.</li>
+          <li>Revisão e explicação de erros diretamente no editor.</li>
+          <li>Apoio para escrever mensagens de commit e o próprio README do repositório.</li>
+        </ul>
+      </div>
+      <div class="code-window">
+        <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="cw-title">README.md</span></div>
+        <pre><span class="ln"><span class="tk-kw">#</span> DevWeb Lab</span>
+<span class="ln"></span>
+<span class="ln">Site educativo sobre desenvolvimento Web,</span>
+<span class="ln">feito com HTML, CSS e JavaScript.</span>
+<span class="ln"></span>
+<span class="ln">## Publicado com GitHub Pages</span>
+<span class="ln">## Desenvolvido com apoio de IA no VS Code</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">atividade do repositório</p>
+      <h2>Mapa de commits</h2>
+      <div class="commit-graph" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap center">
+      <p class="eyebrow">próximo passo</p>
+      <h2>Veja todos os recursos multimídia e de interface reunidos</h2>
+      <a class="btn accent" href="#recursos">ir para Recursos →</a>
+    </div>
+  </section>
+
+</div>
+<hr class="page-sep">
+
+<div id="recursos" class="page-block">
+
+  <section style="padding-top:56px;">
+    <div class="wrap">
+      <p class="eyebrow">tudo junto</p>
+      <h1>Recursos &amp; Elementos de Interface</h1>
+      <p class="lead">Esta página reúne imagens, áudio, vídeo e componentes de GUI (abas, acordeão, modal, sliders, switches, formulário) — tudo construído com HTML, CSS e JavaScript puro.</p>
+    </div>
+  </section>
+
+  <!-- ===================== IMAGENS / GALERIA ===================== -->
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">imagens</p>
+      <h2>Galeria (clique para ampliar)</h2>
+      <div class="gallery">
+        <figure>
+          <svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração de tags HTML">
+            <rect width="200" height="140" fill="#0d1117"/>
+            <text x="20" y="55" font-family="monospace" font-size="22" fill="#bc8cff">&lt;div&gt;</text>
+            <text x="40" y="85" font-family="monospace" font-size="22" fill="#58a6ff">&lt;p&gt;</text>
+            <text x="60" y="115" font-family="monospace" font-size="22" fill="#3fb950">&lt;/p&gt;</text>
+          </svg>
+          <figcaption>Ilustração: tags HTML</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração de caixas CSS">
+            <rect width="200" height="140" fill="#0d1117"/>
+            <rect x="20" y="20" width="160" height="100" fill="none" stroke="#f78166" stroke-width="3"/>
+            <rect x="40" y="40" width="120" height="60" fill="none" stroke="#d29922" stroke-width="3"/>
+            <rect x="60" y="58" width="80" height="24" fill="#58a6ff" opacity=".5"/>
+          </svg>
+          <figcaption>Ilustração: box model do CSS</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração de função JavaScript">
+            <rect width="200" height="140" fill="#0d1117"/>
+            <text x="14" y="60" font-family="monospace" font-size="18" fill="#bc8cff">function</text>
+            <text x="14" y="86" font-family="monospace" font-size="18" fill="#58a6ff">render()</text>
+            <text x="14" y="112" font-family="monospace" font-size="18" fill="#3fb950">{ ... }</text>
+          </svg>
+          <figcaption>Ilustração: função JavaScript</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração do octogato do GitHub estilizado">
+            <rect width="200" height="140" fill="#0d1117"/>
+            <circle cx="100" cy="65" r="42" fill="#161b22" stroke="#8b949e" stroke-width="2"/>
+            <circle cx="84" cy="58" r="6" fill="#c9d1d9"/>
+            <circle cx="116" cy="58" r="6" fill="#c9d1d9"/>
+            <path d="M75 85 Q100 105 125 85" stroke="#8b949e" stroke-width="3" fill="none"/>
+            <path d="M60 35 L75 20 M140 35 L125 20" stroke="#8b949e" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <figcaption>Ilustração: mascote estilo "octógato"</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração de grafo de commits">
+            <rect width="200" height="140" fill="#0d1117"/>
+            <g fill="#39d353">
+              <rect x="10" y="20" width="14" height="14"/>
+              <rect x="30" y="60" width="14" height="14"/>
+              <rect x="50" y="40" width="14" height="14"/>
+              <rect x="70" y="90" width="14" height="14"/>
+              <rect x="90" y="30" width="14" height="14"/>
+              <rect x="110" y="70" width="14" height="14"/>
+              <rect x="130" y="50" width="14" height="14"/>
+              <rect x="150" y="20" width="14" height="14"/>
+            </g>
+          </svg>
+          <figcaption>Ilustração: histórico de commits</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 200 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração de navegador Web">
+            <rect width="200" height="140" fill="#0d1117"/>
+            <rect x="15" y="15" width="170" height="110" rx="6" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+            <rect x="15" y="15" width="170" height="22" rx="6" fill="#21262d"/>
+            <circle cx="28" cy="26" r="4" fill="#ff5f56"/>
+            <circle cx="42" cy="26" r="4" fill="#ffbd2e"/>
+            <circle cx="56" cy="26" r="4" fill="#27c93f"/>
+            <rect x="30" y="55" width="140" height="10" fill="#30363d"/>
+            <rect x="30" y="75" width="100" height="10" fill="#30363d"/>
+            <rect x="30" y="95" width="120" height="10" fill="#30363d"/>
+          </svg>
+          <figcaption>Ilustração: janela do navegador</figcaption>
+        </figure>
+      </div>
+      <p class="text-dim" style="margin-top:14px; font-size:.85rem;">Todas as imagens acima são SVGs desenhados diretamente em código — não foram carregadas de arquivos externos.</p>
+    </div>
+  </section>
+
+  <!-- ===================== ÁUDIO ===================== -->
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">áudio</p>
+      <h2>Sons gerados com a Web Audio API</h2>
+      <p class="text-dim" style="margin-bottom:18px;">Sem nenhum arquivo .mp3: os três players abaixo sintetizam ondas sonoras em tempo real no navegador.</p>
+      <div class="grid cols-3">
+        <div class="audio-player" data-freq="220" data-wave="sine">
+          <button class="play-btn" aria-label="Tocar som onda senoidal">▶</button>
+          <div class="bars" aria-hidden="true"></div>
+        </div>
+        <div class="audio-player" data-freq="330" data-wave="triangle">
+          <button class="play-btn" aria-label="Tocar som onda triangular">▶</button>
+          <div class="bars" aria-hidden="true"></div>
+        </div>
+        <div class="audio-player" data-freq="440" data-wave="square">
+          <button class="play-btn" aria-label="Tocar som onda quadrada">▶</button>
+          <div class="bars" aria-hidden="true"></div>
+        </div>
+      </div>
+      <p class="text-dim" style="margin-top:14px; font-size:.85rem;">Também é possível usar a tag nativa <code>&lt;audio controls&gt;</code> para tocar arquivos de som reais, bastando indicar um arquivo .mp3/.ogg em <code>src</code>.</p>
+    </div>
+  </section>
+
+  <!-- ===================== VÍDEO ===================== -->
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">vídeo</p>
+      <h2>Vídeo incorporado</h2>
+      <p class="text-dim" style="margin-bottom:18px;">A tag <code>&lt;iframe&gt;</code> permite incorporar um vídeo hospedado externamente (ex.: YouTube). A tag nativa <code>&lt;video controls&gt;</code> funciona da mesma forma para arquivos de vídeo próprios.</p>
+      <div class="code-window" style="margin-bottom:18px;">
+        <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <pre><span class="ln"><span class="tk-punc">&lt;</span><span class="tk-tag">video</span> <span class="tk-attr">controls</span> <span class="tk-attr">poster</span>=<span class="tk-str">"capa.jpg"</span><span class="tk-punc">&gt;</span></span>
+<span class="ln">  <span class="tk-punc">&lt;</span><span class="tk-tag">source</span> <span class="tk-attr">src</span>=<span class="tk-str">"video.mp4"</span> <span class="tk-attr">type</span>=<span class="tk-str">"video/mp4"</span><span class="tk-punc">&gt;</span></span>
+<span class="ln"><span class="tk-punc">&lt;/</span><span class="tk-tag">video</span><span class="tk-punc">&gt;</span></span></pre>
+      </div>
+      <div style="aspect-ratio:16/9; border-radius:6px; overflow:hidden; border:1px solid var(--line);">
+        <iframe width="100%" height="100%" src="https://www.youtube.com/embed/5Hn58p-hYC0" title="Vídeo sobre desenvolvimento Web" frameborder="0" allowfullscreen loading="lazy"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== GUI: switches, modal, abas ===================== -->
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">interface</p>
+      <h2>Componentes de GUI</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Switches (toggle)</h3>
+          <div style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+            <label style="display:flex; align-items:center; gap:10px;">
+              <span class="switch"><input type="checkbox" checked><span class="slider-track"></span></span>
+              Notificações
+            </label>
+            <label style="display:flex; align-items:center; gap:10px;">
+              <span class="switch"><input type="checkbox"><span class="slider-track"></span></span>
+              Modo avançado
+            </label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Modal (janela sobreposta)</h3>
+          <p class="text-dim">Abre uma caixa de diálogo sobre o conteúdo, comum em confirmações e formulários rápidos.</p>
+          <button class="btn ghost" data-modal-open="demoModal" style="margin-top:8px;">abrir modal de exemplo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FORMULÁRIO ===================== -->
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">formulário</p>
+      <h2>Fale com o laboratório</h2>
+      <p class="text-dim" style="margin-bottom:18px;">Formulário de demonstração com validação em JavaScript — nenhum dado é enviado a um servidor.</p>
+      <form class="contact" novalidate>
+        <div>
+          <label for="nome">Nome</label>
+          <input type="text" id="nome" required>
+          <div class="field-error"></div>
+        </div>
+        <div>
+          <label for="email">E-mail</label>
+          <input type="email" id="email" required>
+          <div class="field-error"></div>
+        </div>
+        <div>
+          <label for="assunto">Assunto</label>
+          <select id="assunto">
+            <option>Dúvida sobre HTML</option>
+            <option>Dúvida sobre CSS</option>
+            <option>Dúvida sobre JavaScript</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div>
+          <label for="mensagem">Mensagem</label>
+          <textarea id="mensagem" rows="4" required></textarea>
+          <div class="field-error"></div>
+        </div>
+        <button type="submit" class="btn accent">enviar mensagem</button>
+      </form>
+    </div>
+  </section>
+
+</div>
+<hr class="page-sep">
+
+<div id="sobre" class="page-block">
+
+  <section style="padding-top:56px;">
+    <div class="wrap">
+      <p class="eyebrow">sobre o projeto</p>
+      <h1>Sobre o DevWeb Lab</h1>
+      <p class="lead">Um site de estudo, sobre desenvolvimento Web, construído com as próprias ferramentas que ele ensina.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Estrutura de arquivos</h2>
+      <div class="code-window">
+        <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <pre><span class="ln">devweb-lab/</span>
+<span class="ln">├── index.html</span>
+<span class="ln">├── html.html</span>
+<span class="ln">├── css.html</span>
+<span class="ln">├── javascript.html</span>
+<span class="ln">├── github.html</span>
+<span class="ln">├── recursos.html</span>
+<span class="ln">├── sobre.html</span>
+<span class="ln">├── README.md</span>
+<span class="ln">└── assets/</span>
+<span class="ln">    ├── style.css</span>
+<span class="ln">    └── script.js</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap grid cols-2">
+      <div class="card">
+        <h3>Tecnologias</h3>
+        <p class="text-dim">HTML5, CSS3 e JavaScript puro (sem frameworks), Web Audio API para os sons, SVG embutido para as ilustrações.</p>
+      </div>
+      <div class="card">
+        <h3>Hospedagem</h3>
+        <p class="text-dim">Repositório no GitHub, publicado gratuitamente via GitHub Pages, em uma URL no formato <code>usuario.github.io/devweb-lab</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Ferramentas</h3>
+        <p class="text-dim">Editado no Visual Studio Code, com apoio de um assistente de IA para gerar e revisar trechos de código.</p>
+      </div>
+      <div class="card">
+        <h3>Acessibilidade</h3>
+        <p class="text-dim">Link de "saltar conteúdo", contraste alto, foco visível ao navegar pelo teclado e respeito a "reduzir movimento".</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap center">
+      <p class="eyebrow">explore</p>
+      <h2>Comece pela página inicial</h2>
+      <a class="btn accent" href="#home">voltar ao início →</a>
+    </div>
+  </section>
+
+</div>
+<hr class="page-sep">
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>DevWeb Lab © <span data-year></span> — construído com HTML, CSS, JS e um pouco de IA.</span>
+    <span>Versão: arquivo único (tudo embutido)</span>
+  </div>
+</footer>
+
+<div class="modal-backdrop" id="demoModal">
+  <div class="modal">
+    <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+    <div class="modal-body">
+      <h3>Isto é um modal</h3>
+      <p class="text-dim">Construído com uma <code>div</code> de fundo escuro fixa (<code>position: fixed</code>), uma caixa centralizada e JavaScript para mostrar/ocultar a classe <code>.show</code>. Pressione <kbd>Esc</kbd> ou clique fora para fechar.</p>
+      <button class="btn" data-modal-close style="margin-top:10px;">fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="imgModal">
+  <div class="modal">
+    <div class="cw-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+    <div class="modal-body">
+      <img id="imgModalContent" alt="">
+      <p class="modal-cap text-dim mono" style="margin-top:10px;"></p>
+      <button class="btn ghost" data-modal-close style="margin-top:14px;">fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DevWeb Lab — script.js
+   Recursos de interface compartilhados entre as páginas
+   ========================================================= */
+
+// ---------- Toast genérico ----------
+function showToast(msg, ms = 2600){
+  let toast = document.getElementById('toast');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toast.classList.remove('show'), ms);
+}
+
+// ---------- Sistema de abas (.tabset) ----------
+function initTabsets(){
+  document.querySelectorAll('.tabset').forEach(ts => {
+    const buttons = ts.querySelectorAll('.tabset-nav button');
+    const panels  = ts.querySelectorAll('.tabset-panel');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = ts.querySelector('#' + btn.dataset.tab);
+        if(target) target.classList.add('active');
+      });
+    });
+  });
+}
+
+// ---------- Acordeão ----------
+function initAccordion(){
+  document.querySelectorAll('.accordion-item .acc-head').forEach(head => {
+    head.addEventListener('click', () => {
+      const item = head.closest('.accordion-item');
+      const body = item.querySelector('.acc-body');
+      const isOpen = item.classList.contains('open');
+      // fecha os irmãos (acordeão exclusivo dentro do mesmo grupo)
+      const group = item.parentElement;
+      group.querySelectorAll('.accordion-item.open').forEach(other => {
+        if(other !== item){
+          other.classList.remove('open');
+          other.querySelector('.acc-body').style.maxHeight = null;
+        }
+      });
+      item.classList.toggle('open', !isOpen);
+      body.style.maxHeight = !isOpen ? body.scrollHeight + 'px' : null;
+    });
+  });
+}
+
+// ---------- Modal ----------
+function initModals(){
+  document.querySelectorAll('[data-modal-open]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const modal = document.getElementById(btn.dataset.modalOpen);
+      if(modal) modal.classList.add('show');
+    });
+  });
+  document.querySelectorAll('[data-modal-close]').forEach(btn => {
+    btn.addEventListener('click', () => btn.closest('.modal-backdrop').classList.remove('show'));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', e => { if(e.target === bd) bd.classList.remove('show'); });
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape') document.querySelectorAll('.modal-backdrop.show').forEach(m => m.classList.remove('show'));
+  });
+}
+
+// ---------- Galeria com zoom (reusa o modal genérico de imagem) ----------
+function initGallery(){
+  const modal = document.getElementById('imgModal');
+  if(!modal) return;
+  const img = modal.querySelector('img');
+  const cap = modal.querySelector('.modal-cap');
+  document.querySelectorAll('.gallery figure').forEach(fig => {
+    fig.addEventListener('click', () => {
+      const src = fig.querySelector('img, svg')?.outerHTML;
+      const target = fig.querySelector('svg, img');
+      img.innerHTML = '';
+      modal.classList.add('show');
+      const clone = target.cloneNode(true);
+      clone.style.width = '100%';
+      img.replaceWith(clone);
+      clone.id = 'imgModalContent';
+      cap.textContent = fig.querySelector('figcaption')?.textContent || '';
+    });
+  });
+}
+
+// ---------- Commit graph aleatório (estético, estilo GitHub) ----------
+function initCommitGraph(){
+  document.querySelectorAll('.commit-graph').forEach(graph => {
+    const total = 26 * 7;
+    let html = '';
+    for(let i=0;i<total;i++){
+      const r = Math.random();
+      let cls = '';
+      if(r > .92) cls = 'l4'; else if(r > .8) cls = 'l3'; else if(r > .6) cls = 'l2'; else if(r > .35) cls = 'l1';
+      html += `<i class="${cls}"></i>`;
+    }
+    graph.innerHTML = html;
+  });
+}
+
+// ---------- Efeito de terminal "digitando" ----------
+function typeTerminal(el, lines, speed = 32){
+  let i = 0, j = 0;
+  el.innerHTML = '';
+  const lineEl = document.createElement('div');
+  el.appendChild(lineEl);
+  function step(){
+    if(i >= lines.length){
+      lineEl.innerHTML += ' <span class="caret"></span>';
+      return;
+    }
+    const full = lines[i];
+    lineEl.textContent = full.slice(0, j);
+    j++;
+    if(j > full.length){
+      const finished = document.createElement('div');
+      finished.textContent = full;
+      el.replaceChild(finished, lineEl);
+      const next = document.createElement('div');
+      el.appendChild(next);
+      i++; j = 0;
+      el.appendChild(lineEl = next);
+      setTimeout(step, 220);
+      return;
+    }
+    setTimeout(step, speed);
+  }
+  step();
+}
+
+// ---------- Player de áudio sintetizado (Web Audio API, sem arquivos externos) ----------
+function initSynthPlayers(){
+  document.querySelectorAll('.audio-player').forEach(player => {
+    const btn = player.querySelector('.play-btn');
+    const barsWrap = player.querySelector('.bars');
+    const freqBase = parseFloat(player.dataset.freq || '220');
+    const waveType = player.dataset.wave || 'sine';
+    let bars = [];
+    for(let i=0;i<28;i++){
+      const b = document.createElement('i');
+      barsWrap.appendChild(b);
+      bars.push(b);
+    }
+    let ctx, playing = false, oscList = [], raf;
+
+    function visualize(){
+      bars.forEach(b => b.style.height = (playing ? (4 + Math.random()*20) : 6) + 'px');
+      if(playing) raf = requestAnimationFrame(visualize);
+    }
+
+    btn.addEventListener('click', async () => {
+      if(playing){
+        oscList.forEach(o => { try{ o.stop(); }catch(e){} });
+        oscList = [];
+        playing = false;
+        btn.textContent = '▶';
+        cancelAnimationFrame(raf);
+        visualize();
+        return;
+      }
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if(ctx.state === 'suspended') await ctx.resume();
+      playing = true;
+      btn.textContent = '■';
+      const notes = [0, 4, 7, 12, 7, 4, 0]; // arpejo simples a partir da nota base
+      let t = ctx.currentTime;
+      const gainMaster = ctx.createGain();
+      gainMaster.gain.value = 0.06;
+      gainMaster.connect(ctx.destination);
+      notes.forEach((semi, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = waveType;
+        osc.frequency.value = freqBase * Math.pow(2, semi/12);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+        osc.connect(g); g.connect(gainMaster);
+        osc.start(t); osc.stop(t + 0.34);
+        oscList.push(osc);
+        t += 0.34;
+      });
+      visualize();
+      setTimeout(() => {
+        if(playing){ playing = false; btn.textContent = '▶'; cancelAnimationFrame(raf); visualize(); }
+      }, notes.length * 340 + 80);
+    });
+    visualize();
+  });
+}
+
+// ---------- Slider em tempo real (ex.: contraste / tamanho de fonte demo) ----------
+function initRanges(){
+  document.querySelectorAll('input[type=range][data-output]').forEach(input => {
+    const out = document.querySelector(input.dataset.output);
+    const apply = () => {
+      out.textContent = input.value + (input.dataset.suffix || '');
+      if(input.dataset.targetStyle){
+        const [propTarget, prop] = input.dataset.targetStyle.split('::');
+        document.querySelectorAll(propTarget).forEach(t => {
+          t.style[prop] = input.value + (input.dataset.unit || '');
+        });
+      }
+    };
+    input.addEventListener('input', apply);
+    apply();
+  });
+}
+
+// ---------- Validação simples de formulário de contato (sem backend) ----------
+function initContactForm(){
+  const form = document.querySelector('form.contact');
+  if(!form) return;
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    let valid = true;
+    form.querySelectorAll('[required]').forEach(field => {
+      const err = field.parentElement.querySelector('.field-error');
+      if(!field.value.trim()){
+        if(err) err.textContent = 'Este campo é obrigatório.';
+        valid = false;
+      } else if(field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value)){
+        if(err) err.textContent = 'Informe um e-mail válido.';
+        valid = false;
+      } else if(err){
+        err.textContent = '';
+      }
+    });
+    if(valid){
+      showToast('Mensagem "enviada" — este formulário é apenas uma demonstração de GUI.');
+      form.reset();
+    }
+  });
+}
+
+// ---------- Marca a aba ativa conforme a seção visível (página única) ----------
+function markActiveTab(){
+  const sections = [...document.querySelectorAll('.page-block')];
+  const links = [...document.querySelectorAll('nav.tabs a')];
+  function update(){
+    let current = sections[0]?.id;
+    const probe = window.scrollY + 140;
+    sections.forEach(sec => { if(sec.offsetTop <= probe) current = sec.id; });
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  markActiveTab();
+  initTabsets();
+  initAccordion();
+  initModals();
+  initGallery();
+  initCommitGraph();
+  initSynthPlayers();
+  initContactForm();
+  try{ initRanges(); }catch(e){ /* página sem ranges */ }
+
+  // Relógio do terminal / data dinâmica no rodapé
+  document.querySelectorAll('[data-year]').forEach(el => el.textContent = new Date().getFullYear());
+});
+
+
+// Terminal animado da seção inicial
+document.addEventListener('DOMContentLoaded', () => {
+  const heroTerminal = document.getElementById('heroTerminal');
+  if (heroTerminal) {
+    typeTerminal(heroTerminal, [
+      '$ git clone devweb-lab.git',
+      '$ npm run aprender -- --tema=web',
+      '> compilando conhecimento... ok',
+      '> servindo em http://localhost:5500'
+    ], 26);
+  }
+});
+</script>
+</body>
+</html>
